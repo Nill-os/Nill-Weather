@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Nill-Weather Test Harness</title>
+<style>
+body{margin:0;background:#111;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:20px 0}
+.phone{width:393px;height:852px;border:3px solid #333;border-radius:40px;overflow:hidden;position:relative;box-shadow:0 0 40px rgba(0,0,0,.5)}
+iframe{width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<div class="phone">
+<iframe id="app" src="assets/weather.html"></iframe>
+</div>
+<script>
+var MOCK_DATA = {
+  location: {name: "Tacoma, WA", region: "Washington", country: "US"},
+  current: {
+    temp: 42, code: 3, condition: "Overcast", feels: 36, humidity: 78,
+    wind: 12, wind_dir: 195, gusts: 22, pressure_hpa: 1018,
+    visibility_mi: 8.5, dew_point: 35
+  },
+  observation: {station: "KTIW", temp_f: 41, text: "Overcast"},
+  hours: [
+    {time:"2026-12-18T01:00",code:3,temp:42,precip_prob:10},
+    {time:"2026-12-18T02:00",code:3,temp:41,precip_prob:15},
+    {time:"2026-12-18T03:00",code:61,temp:40,precip_prob:45},
+    {time:"2026-12-18T04:00",code:61,temp:39,precip_prob:60},
+    {time:"2026-12-18T05:00",code:63,temp:38,precip_prob:75},
+    {time:"2026-12-18T06:00",code:61,temp:38,precip_prob:55},
+    {time:"2026-12-18T07:00",code:3,temp:37,precip_prob:20},
+    {time:"2026-12-18T08:00",code:3,temp:37,precip_prob:10},
+    {time:"2026-12-18T09:00",code:2,temp:38,precip_prob:5},
+    {time:"2026-12-18T10:00",code:2,temp:40,precip_prob:5},
+    {time:"2026-12-18T11:00",code:1,temp:43,precip_prob:0},
+    {time:"2026-12-18T12:00",code:0,temp:45,precip_prob:0}
+  ],
+  days: [
+    {date:"2026-12-18",code:61,high:45,low:37,precip:0.12,precip_prob:75},
+    {date:"2026-12-19",code:3,high:44,low:35,precip:0.02,precip_prob:15},
+    {date:"2026-12-20",code:0,high:46,low:33,precip:0,precip_prob:0},
+    {date:"2026-12-21",code:1,high:48,low:34,precip:0,precip_prob:5},
+    {date:"2026-12-22",code:61,high:43,low:36,precip:0.3,precip_prob:80},
+    {date:"2026-12-23",code:75,high:38,low:30,precip:0.5,precip_prob:90},
+    {date:"2026-12-24",code:71,high:36,low:28,precip:0.2,precip_prob:60}
+  ],
+  aqi: {us_aqi:42,pm2_5:10.2,pm10:18.5,ozone:35.1,no2:8.4},
+  station: {id:"KTIW",temp:41}
+};
+var appFrame = document.getElementById('app');
+appFrame.addEventListener('load', function() {
+  var w = appFrame.contentWindow;
+  setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 100);
+});
+appFrame.contentWindow.Android = {
+    onReady: function() {
+      var w = document.getElementById('app').contentWindow;
+      setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 100);
+    },
+    loadSection: function(s) {
+      if (s === 'alerts') {
+        setTimeout(function(){
+          w.updateSection({type:'alerts',alerts:[
+            {event:'Winter Storm Watch',severity:'moderate',headline:'Winter Storm Watch in effect from Friday morning through Saturday evening',
+             description:'Heavy snow expected. Total snow accumulations of 4 to 8 inches. Winds gusting as high as 45 mph.',
+             effective:'2026-12-23T06:00',expires:'2026-12-24T18:00'}
+          ]});
+        }, 200);
+      } else if (s === 'home') {
+        setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 200);
+      }
+    },
+    getLat: function(){ return 47.2529 },
+    getLon: function(){ return -122.4443 },
+    searchLocation: function(q) {
+      setTimeout(function(){
+        w.updateSearch({results:[
+          {name:"Tacoma, WA",lat:47.2529,lon:-122.4443},
+          {name:"Tacoma, TX",lat:32.5162,lon:-97.3561}
+        ]});
+      }, 300);
+    },
+    setLocation: function(name,lat,lon) {
+      MOCK_DATA.location.name = name;
+      setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 300);
+    },
+    useMyLocation: function() {
+      setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 500);
+    },
+    searchDriveInput: function(q,f) {
+      setTimeout(function(){
+        w.updateDriveDropdown(f,{results:[
+          {name:q+" City",lat:47.0,lon:-122.0},
+          {name:q+" Town",lat:47.1,lon:-122.1}
+        ]});
+      }, 300);
+    },
+    loadDrive: function(f,t) {},
+    loadDriveVia: function(f,t,v) {},
+    getClipboard: function(){ return '' },
+    resolveShortUrl: function(u){ return u },
+    openUrl: function(u){ window.open(u,'_blank') }
+  };
+};
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "url": "https://github.com/Nill-os/Nill-Weather/releases/latest/download/nill-weather.apk",
-  "notes": "Settings tab, metric/imperial toggle, 12h/24h time, nav reorder"
+  "notes": "Map overlays (NWS alerts, AQI, fire detection), fixed base map tiles, widget respects unit settings"
 }

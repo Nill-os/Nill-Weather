@@ -286,7 +286,7 @@ nav button:active{transform:scale(.92)}
         <div class="setting-row"><div><div class="setting-label">Air quality</div><div class="setting-desc">Open-Meteo AQI</div></div></div>
       </div>
     </div>
-    <div class="setting-version" id="app-version">Nill-Weather v1.2.0</div>
+    <div class="setting-version" id="app-version">Nill-Weather v1.3.0</div>
   </section>
 </div>
 
@@ -305,7 +305,7 @@ var DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WN
 var $=function(id){return document.getElementById(id)};
 var SETTINGS={units:'imperial',time:'12h'};
 try{var saved=JSON.parse(localStorage.getItem('nw-settings'));if(saved){if(saved.units)SETTINGS.units=saved.units;if(saved.time)SETTINGS.time=saved.time}}catch(e){}
-function saveSettings(){try{localStorage.setItem('nw-settings',JSON.stringify(SETTINGS))}catch(e){}}
+function saveSettings(){try{localStorage.setItem('nw-settings',JSON.stringify(SETTINGS))}catch(e){}try{if(window.Android&&Android.saveSettings)Android.saveSettings(JSON.stringify(SETTINGS))}catch(e){}}
 function isMetric(){return SETTINGS.units==='metric'}
 function convTemp(f){return isMetric()?Math.round((f-32)*5/9):Math.round(f)}
 function tempUnit(){return isMetric()?'°C':'°F'}

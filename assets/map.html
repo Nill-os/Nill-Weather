@@ -64,10 +64,12 @@ button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
 .me i{position:absolute;inset:0;border-radius:50%;background:#4da3ff;animation:pulse 1.8s ease-out infinite}
 .me b{position:absolute;inset:3px;border-radius:50%;background:#4da3ff;border:2px solid #fff;box-sizing:border-box}
 @keyframes pulse{0%{transform:scale(1);opacity:1}100%{transform:scale(2.5);opacity:0}}
-.leaflet-container{background:#0f0c29}
+.leaflet-container{background:#e8e8e8}
 .leaflet-tile{transition:opacity .25s linear}
 .leaflet-control-attribution{display:none}
 .leaflet-control-zoom{margin-top:calc(70px + env(safe-area-inset-top))!important}
+.aqi-marker{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.6);display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.fire-marker{width:12px;height:12px;border-radius:50%;background:#ff4500;border:1.5px solid #ffd700;box-shadow:0 0 6px rgba(255,69,0,.7)}
 @media (prefers-reduced-motion:reduce){.me i{animation:none}.dot,#panel{transition:none}}
 </style>
 </head>
@@ -81,7 +83,7 @@ button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
 </div>
 
 <div id="msg" class="glass"></div>
-<div id="foot"><a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> | &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; CARTO</div>
+<div id="foot"><a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> | &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
 
 <div id="bar" class="glass ctl">
   <div id="timeRow"><span id="tLabel">Loading...</span><span id="tAgo"></span></div>
@@ -114,6 +116,10 @@ button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
   <button class="lay" id="lSnow" role="switch" aria-checked="true"><span>Snow</span><span class="sw"></span></button>
   <button class="lay" id="lKey" role="switch" aria-checked="true"><span>Legend</span><span class="sw"></span></button>
   <label class="op"><span>Opacity</span><input id="opac" type="range" min="10" max="100" value="50" aria-label="Radar opacity"></label>
+  <h2 style="margin-top:12px">Overlays</h2>
+  <button class="lay" id="lAlerts" role="switch" aria-checked="false"><span>Weather Alerts</span><span class="sw"></span></button>
+  <button class="lay" id="lAqi" role="switch" aria-checked="false"><span>Air Quality</span><span class="sw"></span></button>
+  <button class="lay" id="lFire" role="switch" aria-checked="false"><span>Fire Detection</span><span class="sw"></span></button>
 </div>
 
 <script>
@@ -133,7 +139,7 @@ function msg(t){var m=$('msg');if(!t){m.style.display='none';return}m.textConten
 function initMap(){
   if(typeof L==='undefined'){msg('Map unavailable. Check your connection.');return false}
   map=L.map('map',{zoomControl:true,attributionControl:false,preferCanvas:true,fadeAnimation:true,zoomAnimation:true}).setView([39.5,-98.35],5);
-  baseLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+  baseLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
   var errs=0;
   baseLayer.on('tileerror',function(){if(++errs>6)msg('Map unavailable. Check your connection.')});
   baseLayer.on('tileload',function(){if(errs){errs=0;if($('msg').textContent.indexOf('Map')===0)msg('')}});
@@ -349,6 +355,108 @@ window.cleanup=function(){
   [layers,satLayers].forEach(function(ls){ls.forEach(function(l){if(l&&map&&map.hasLayer(l))map.removeLayer(l)})});
   layers=[];satLayers=[];frames=[];sat=[];
 };
+
+var alertLayer=null,aqiLayer=null,fireLayer=null;
+var showAlerts=false,showAqi=false,showFire=false;
+
+var ALERT_COLORS={Extreme:'#ff0000',Severe:'#ff8c00',Moderate:'#ffd700',Minor:'#1e90ff',Unknown:'#888'};
+var SEV_ORDER={Extreme:0,Severe:1,Moderate:2,Minor:3,Unknown:4};
+function loadAlerts(){
+  if(!map||alertLayer)return;
+  fetch('https://api.weather.gov/alerts/active?status=actual&message_type=alert',{headers:{'Accept':'application/geo+json','User-Agent':'NillWeather/1.2'}})
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.features)return;
+    alertLayer=L.layerGroup();
+    var sorted=j.features.slice().sort(function(a,b){
+      return (SEV_ORDER[a.properties.severity]||4)-(SEV_ORDER[b.properties.severity]||4);
+    });
+    var seen={},zoneFetches=0,MAX_ZONES=50;
+    sorted.forEach(function(f){
+      var p=f.properties||{},sev=p.severity||'Unknown',evt=p.event||'Alert';
+      var col=ALERT_COLORS[sev]||'#888';
+      if(f.geometry&&f.geometry.coordinates&&f.geometry.type){
+        var gl=L.geoJSON(f,{style:{color:col,weight:2,fillOpacity:0.25,fillColor:col}});
+        gl.bindPopup('<b style="color:'+col+'">'+evt+'</b><br>'+(p.headline||''));
+        gl.addTo(alertLayer);
+      } else if(zoneFetches<MAX_ZONES){
+        var zones=p.affectedZones||[];
+        zones.forEach(function(z){
+          if(seen[z]||zoneFetches>=MAX_ZONES)return;seen[z]=true;zoneFetches++;
+          fetch(z,{headers:{'Accept':'application/geo+json'}}).then(function(r){return r.json()}).then(function(zone){
+            if(!zone.geometry)return;
+            var gl=L.geoJSON(zone,{style:{color:col,weight:2,fillOpacity:0.2,fillColor:col}});
+            gl.bindPopup('<b style="color:'+col+'">'+evt+'</b><br>'+(p.headline||'')+'<br><small>'+(zone.properties&&zone.properties.name||'')+'</small>');
+            gl.addTo(alertLayer);
+          }).catch(function(){});
+        });
+      }
+    });
+    if(showAlerts)alertLayer.addTo(map);
+  }).catch(function(){});
+}
+function loadAqi(){
+  if(!map||aqiLayer)return;
+  var b=map.getBounds();
+  var bbox=b.getWest()+','+b.getSouth()+','+b.getEast()+','+b.getNorth();
+  fetch('https://services.arcgis.com/cJ9YHowT8TU7DUyn/ArcGIS/rest/services/AirNow24HrCombined/FeatureServer/0/query?where=1%3D1&outFields=AQI,Category,SiteName,Latitude,Longitude&f=geojson&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&resultRecordCount=200')
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.features)return;
+    var AQI_COLORS=['#00e400','#ffff00','#ff7e00','#ff0000','#8f3f97','#7e0023'];
+    aqiLayer=L.layerGroup();
+    j.features.forEach(function(f){
+      var p=f.properties||{},aqi=p.AQI||0,cat=Math.min(Math.max(0,(p.Category||1)-1),5);
+      var c=f.geometry&&f.geometry.coordinates;if(!c)return;
+      var icon=L.divIcon({className:'',html:'<div class="aqi-marker" style="background:'+AQI_COLORS[cat]+'">'+aqi+'</div>',iconSize:[28,28],iconAnchor:[14,14]});
+      L.marker([c[1],c[0]],{icon:icon,interactive:true}).bindPopup('<b>'+aqi+' AQI</b> '+(p.SiteName||'')).addTo(aqiLayer);
+    });
+    if(showAqi)aqiLayer.addTo(map);
+  }).catch(function(){});
+}
+function loadFire(){
+  if(!map||fireLayer)return;
+  var b=map.getBounds();
+  var bbox=b.getWest()+','+b.getSouth()+','+b.getEast()+','+b.getNorth();
+  fetch('https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NOAA_Satellite_Fire_Detections_(v1)/FeatureServer/0/query?where=1%3D1&outFields=confidence,satellite&f=geojson&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&resultRecordCount=500')
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.features)return;
+    fireLayer=L.layerGroup();
+    j.features.forEach(function(f){
+      var c=f.geometry&&f.geometry.coordinates;if(!c)return;
+      var p=f.properties||{};
+      var icon=L.divIcon({className:'',html:'<div class="fire-marker"></div>',iconSize:[12,12],iconAnchor:[6,6]});
+      L.marker([c[1],c[0]],{icon:icon,interactive:true}).bindPopup('<b>🔥 Fire Detection</b><br>Confidence: '+(p.confidence||'--')+'<br>Satellite: '+(p.satellite||'--')).addTo(fireLayer);
+    });
+    if(showFire)fireLayer.addTo(map);
+  }).catch(function(){});
+}
+
+function otoggle(btn,key){
+  var on=btn.getAttribute('aria-checked')!=='true';
+  btn.setAttribute('aria-checked',on);
+  if(key==='alerts'){
+    showAlerts=on;
+    if(on){if(!alertLayer)loadAlerts();else alertLayer.addTo(map)}
+    else if(alertLayer&&map.hasLayer(alertLayer))map.removeLayer(alertLayer);
+  }
+  if(key==='aqi'){
+    showAqi=on;
+    if(on){if(!aqiLayer)loadAqi();else aqiLayer.addTo(map)}
+    else if(aqiLayer&&map.hasLayer(aqiLayer))map.removeLayer(aqiLayer);
+  }
+  if(key==='fire'){
+    showFire=on;
+    if(on){if(!fireLayer)loadFire();else fireLayer.addTo(map)}
+    else if(fireLayer&&map.hasLayer(fireLayer))map.removeLayer(fireLayer);
+  }
+}
+$('lAlerts').addEventListener('click',function(){otoggle(this,'alerts')});
+$('lAqi').addEventListener('click',function(){otoggle(this,'aqi')});
+$('lFire').addEventListener('click',function(){otoggle(this,'fire')});
+
+map&&map.on('moveend',function(){
+  if(showAqi){if(aqiLayer){map.removeLayer(aqiLayer);aqiLayer=null}loadAqi()}
+  if(showFire){if(fireLayer){map.removeLayer(fireLayer);fireLayer=null}loadFire()}
+});
 
 if(initMap())load();
 })();
