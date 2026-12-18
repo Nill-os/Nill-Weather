@@ -41,9 +41,9 @@ public class MainActivity extends Activity {
     private WebView mapView;
     private FrameLayout container;
     private boolean showingMap = false;
-    private String currentLocation = "Tacoma, WA";
-    private double currentLat = 47.25288;
-    private double currentLon = -122.44429;
+    private String currentLocation = "New York, NY";
+    private double currentLat = 40.7128;
+    private double currentLon = -74.0060;
 
     @Override
     protected void onCreate(Bundle b) {
