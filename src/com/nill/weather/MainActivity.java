@@ -308,12 +308,17 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     public void run() { showMap(); }
                 });
-            } else if ("home".equals(section)) {
-                loadHome();
-            } else if ("drive".equals(section)) {
-                // drive section shown by JS, no data load yet
             } else {
-                MainActivity.this.loadSection(section);
+                runOnUiThread(new Runnable() {
+                    public void run() { hideMap(); }
+                });
+                if ("home".equals(section)) {
+                    loadHome();
+                } else if ("drive".equals(section) || "settings".equals(section)) {
+                    // shown by JS, no data load
+                } else {
+                    MainActivity.this.loadSection(section);
+                }
             }
         }
 
