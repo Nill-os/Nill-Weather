@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "url": "https://github.com/Nill-os/Nill-Weather/releases/latest/download/nill-weather.apk",
-  "notes": "Update available! Tap to install"
+  "notes": "New: home screen weather widget! Long-press home > Widgets > Nill-Weather"
 }

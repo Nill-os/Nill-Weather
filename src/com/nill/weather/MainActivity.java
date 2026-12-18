@@ -36,7 +36,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final int BG = Color.parseColor("#0f0c29");
     private static final int LOC_REQ = 1;
-    private static final int APP_VERSION = 1;
+    private static final int APP_VERSION = 2;
     private static final String UPDATE_URL = "https://raw.githubusercontent.com/Nill-os/Nill-Weather/main/version.json";
     private WebView weatherView;
     private WebView mapView;
