@@ -39,7 +39,7 @@ No API keys. No rate limits that matter for personal use. No cost.
 
 ## Install
 
-1. Download **nill-weather.apk** from the [latest release](https://github.com/Nill-os/nill-weather/releases/latest).
+1. Download **nill-weather.apk** from the [latest release](https://github.com/Nill-os/Nill-Weather/releases/latest).
 2. Sideload on any Android 8+ device (arm64). Enable "Install from unknown sources" if prompted.
 3. Grant location permission for GPS auto-detection (optional).
 
