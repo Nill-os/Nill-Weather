@@ -22,6 +22,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import java.io.BufferedReader;
 import java.io.File;
@@ -36,7 +37,7 @@ public class MainActivity extends Activity {
     private static final int BG = Color.parseColor("#0f0c29");
     private static final int LOC_REQ = 1;
     private static final int APP_VERSION = 1;
-    private static final String UPDATE_URL = "https://raw.githubusercontent.com/Nill-os/nill-weather/main/version.json";
+    private static final String UPDATE_URL = "https://raw.githubusercontent.com/Nill-os/Nill-Weather/main/version.json";
     private WebView weatherView;
     private WebView mapView;
     private FrameLayout container;
@@ -113,6 +114,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void saveLocation() {
+        SharedPreferences prefs = getSharedPreferences("nill_weather", MODE_PRIVATE);
+        prefs.edit()
+            .putString("location", currentLocation)
+            .putFloat("lat", (float) currentLat)
+            .putFloat("lon", (float) currentLon)
+            .apply();
+        WeatherWidget.updateWidgets(this);
+    }
+
     private void reverseGeocode(double lat, double lon) {
         try {
             Geocoder gc = new Geocoder(this, Locale.US);
@@ -130,6 +141,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             currentLocation = String.format(Locale.US, "%.4f,%.4f", lat, lon);
         }
+        saveLocation();
     }
 
     private WebView createWebView() {
@@ -346,6 +358,7 @@ public class MainActivity extends Activity {
             currentLocation = name;
             currentLat = lat;
             currentLon = lon;
+            saveLocation();
             loadHome();
         }
 
