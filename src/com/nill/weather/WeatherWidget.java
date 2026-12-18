@@ -74,6 +74,17 @@ public class WeatherWidget extends AppWidgetProvider {
                     JSONObject d = new JSONObject(json);
                     if (d.has("error")) return;
 
+                    boolean metric = false;
+                    boolean use24h = false;
+                    try {
+                        String sJson = prefs.getString("settings_json", "");
+                        if (!sJson.isEmpty()) {
+                            JSONObject s = new JSONObject(sJson);
+                            metric = "metric".equals(s.optString("units", "imperial"));
+                            use24h = "24h".equals(s.optString("time", "12h"));
+                        }
+                    } catch (Exception e) {}
+
                     RemoteViews views = new RemoteViews(
                         ctx.getPackageName(), R.layout.widget_weather);
 
@@ -83,8 +94,9 @@ public class WeatherWidget extends AppWidgetProvider {
                     if (current != null) {
                         int code = current.optInt("code", 3);
                         views.setTextViewText(R.id.widget_icon, emoji(code));
+                        double temp = current.optDouble("temp", 0);
                         views.setTextViewText(R.id.widget_temp,
-                            Math.round(current.optDouble("temp", 0)) + "°");
+                            convTemp(temp, metric) + "°");
                         views.setTextViewText(R.id.widget_condition,
                             current.optString("condition", ""));
                     }
@@ -95,8 +107,8 @@ public class WeatherWidget extends AppWidgetProvider {
                     if (days != null && days.length() > 0) {
                         JSONObject today = days.getJSONObject(0);
                         views.setTextViewText(R.id.widget_highlow,
-                            "H:" + Math.round(today.optDouble("high", 0))
-                            + "° L:" + Math.round(today.optDouble("low", 0)) + "°");
+                            "H:" + convTemp(today.optDouble("high", 0), metric)
+                            + "° L:" + convTemp(today.optDouble("low", 0), metric) + "°");
                     }
 
                     JSONArray hours = d.optJSONArray("hours");
@@ -109,10 +121,10 @@ public class WeatherWidget extends AppWidgetProvider {
                             R.id.hr4_temp, R.id.hr5_temp};
                         for (int i = 0; i < 5 && i < hours.length(); i++) {
                             JSONObject hr = hours.getJSONObject(i);
-                            views.setTextViewText(timeIds[i], fmtHour(hr.optString("time", ""), i == 0));
+                            views.setTextViewText(timeIds[i], fmtHour(hr.optString("time", ""), i == 0, use24h));
                             views.setTextViewText(iconIds[i], emoji(hr.optInt("code", 3)));
                             views.setTextViewText(tempIds[i],
-                                Math.round(hr.optDouble("temp", 0)) + "°");
+                                convTemp(hr.optDouble("temp", 0), metric) + "°");
                         }
                     }
 
@@ -124,12 +136,21 @@ public class WeatherWidget extends AppWidgetProvider {
         }).start();
     }
 
-    private static String fmtHour(String iso, boolean first) {
+    private static long convTemp(double f, boolean metric) {
+        if (metric) return Math.round((f - 32) * 5.0 / 9.0);
+        return Math.round(f);
+    }
+
+    private static String fmtHour(String iso, boolean first, boolean use24h) {
         if (first) return "Now";
         try {
             int t = iso.indexOf('T');
             if (t < 0) return "";
             int h = Integer.parseInt(iso.substring(t + 1, t + 3));
+            if (use24h) {
+                int m = Integer.parseInt(iso.substring(t + 4, t + 6));
+                return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+            }
             int h12 = h % 12;
             if (h12 == 0) h12 = 12;
             return h12 + (h < 12 ? "AM" : "PM");
