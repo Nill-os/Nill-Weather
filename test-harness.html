@@ -51,11 +51,8 @@ var MOCK_DATA = {
 var appFrame = document.getElementById('app');
 appFrame.addEventListener('load', function() {
   var w = appFrame.contentWindow;
-  setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 100);
-});
-appFrame.contentWindow.Android = {
+  w.Android = {
     onReady: function() {
-      var w = document.getElementById('app').contentWindow;
       setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 100);
     },
     loadSection: function(s) {
@@ -102,7 +99,8 @@ appFrame.contentWindow.Android = {
     resolveShortUrl: function(u){ return u },
     openUrl: function(u){ window.open(u,'_blank') }
   };
-};
+  setTimeout(function(){ w.updateWeather(MOCK_DATA); }, 200);
+});
 </script>
 </body>
 </html>

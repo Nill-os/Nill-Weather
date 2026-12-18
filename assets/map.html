@@ -140,7 +140,8 @@ function msg(t){var m=$('msg');if(!t){m.style.display='none';return}m.textConten
 
 function initMap(){
   if(typeof L==='undefined'){msg('Map unavailable. Check your connection.');return false}
-  map=L.map('map',{zoomControl:true,attributionControl:false,preferCanvas:true,fadeAnimation:true,zoomAnimation:true}).setView([39.5,-98.35],5);
+  map=L.map('map',{zoomControl:false,attributionControl:false,preferCanvas:true,fadeAnimation:true,zoomAnimation:true}).setView([39.5,-98.35],5);
+  L.control.zoom({position:'topright'}).addTo(map);
   baseLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
   var errs=0;
   baseLayer.on('tileerror',function(){if(++errs>6)msg('Map unavailable. Check your connection.')});
