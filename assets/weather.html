@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f0c29">
+<title>Nill-Weather</title>
+<style>
+:root{
+  --bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;
+  --text:#fff;--text2:rgba(255,255,255,.7);--text3:rgba(255,255,255,.5);
+  --card:rgba(255,255,255,.08);--card-border:rgba(255,255,255,.12);
+  --line:rgba(255,255,255,.06);--cold:#5B86E5;--warm:#FF6B6B;
+  --aqi0:#4ade80;--aqi1:#facc15;--aqi2:#fb923c;--aqi3:#f87171;--aqi4:#a855f7;--aqi5:#9f1239;
+  --ease:.3s ease;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg3)}
+body{
+  min-height:100vh;width:100vw;color:var(--text);
+  font-family:-apple-system,'Segoe UI',Roboto,sans-serif;
+  background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%) fixed;
+  overscroll-behavior:none;overflow-x:hidden;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+}
+::-webkit-scrollbar{display:none}
+#app{max-width:640px;margin:0 auto}
+.hero{text-align:center;padding:calc(36px + env(safe-area-inset-top)) 16px 24px}
+.loc{font-size:16px;color:var(--text2);text-transform:uppercase;letter-spacing:2px}
+.temp{font-size:72px;font-weight:200;line-height:1.05;margin:6px 0 2px;padding-left:.25em}
+.cond{font-size:20px;margin-bottom:4px}
+.hl{font-size:16px;color:var(--text2)}
+.obs{font-size:12px;color:var(--text3);margin-top:8px}
+.card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:16px;padding:16px;margin:0 16px 12px;
+  opacity:0;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease;
+}
+.ready .card{opacity:1;transform:none}
+.card:nth-of-type(2){transition-delay:.05s}.card:nth-of-type(3){transition-delay:.1s}
+.card:nth-of-type(4){transition-delay:.15s}.card:nth-of-type(5){transition-delay:.2s}
+.card:nth-of-type(6){transition-delay:.25s}
+.ch{font-size:11px;text-transform:uppercase;color:var(--text3);letter-spacing:1px;margin-bottom:12px;display:flex;gap:6px;align-items:center}
+.val{transition:opacity var(--ease)}
+.val.loading{opacity:.35}
+.hours{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px;scroll-snap-type:x proximity}
+.hour{flex:0 0 auto;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 10px;border-right:1px solid rgba(255,255,255,.1);scroll-snap-align:start}
+.hour:last-child{border-right:0}
+.hour .t{font-size:12px;color:var(--text2)}
+.hour .e{font-size:24px}
+.hour .d{font-size:16px}
+.hour .p{font-size:11px;color:#7fb6ff;min-height:13px}
+.day{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.day:last-child{border-bottom:0;padding-bottom:0}
+.day:first-of-type{padding-top:0}
+.day .n{flex:1;font-size:16px}
+.day .e{font-size:24px;width:32px;text-align:center}
+.day .lo{font-size:14px;color:var(--text3);width:30px;text-align:right}
+.day .hi{font-size:14px;width:30px}
+.bar{width:80px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,var(--cold),var(--warm));transition:left .6s ease,width .6s ease}
+.grid{display:grid;grid-template-columns:1fr 1fr}
+.cell{padding:12px 0 12px 0}
+.cell:nth-child(odd){padding-right:14px;border-right:1px solid var(--line)}
+.cell:nth-child(even){padding-left:14px}
+.cell:nth-child(-n+4){border-bottom:1px solid var(--line)}
+.cell .l{font-size:11px;color:var(--text3);margin-bottom:4px}
+.cell .v{font-size:22px;font-weight:500}
+.cell .v small{font-size:13px;font-weight:400;color:var(--text2)}
+.aqi-top{display:flex;align-items:baseline;gap:12px}
+.aqi-n{font-size:36px;font-weight:300;transition:color var(--ease)}
+.aqi-c{font-size:14px;color:var(--text2)}
+.aqi-bar{position:relative;height:4px;border-radius:2px;margin:14px 0 14px;background:linear-gradient(90deg,var(--aqi0) 0%,var(--aqi1) 20%,var(--aqi2) 40%,var(--aqi3) 60%,var(--aqi4) 80%,var(--aqi5) 100%)}
+.aqi-bar b{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);transform:translate(-50%,-50%);left:0;transition:left .6s ease}
+.aqi-sub{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--text2)}
+.sunrow{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.sunrow span small{display:block;font-size:11px;color:var(--text3)}
+.sunrow span:last-child{text-align:right}
+.arc svg{width:100%;height:auto;display:block}
+.astro-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px}
+.astro-foot .m{display:flex;align-items:center;gap:8px}
+.astro-foot .m span:first-child{font-size:28px}
+.alert{padding:10px 0;border-bottom:1px solid var(--line)}
+.alert:last-child{border-bottom:0}
+.alert h4{font-size:15px;font-weight:600;margin-bottom:4px}
+.alert p{font-size:13px;color:var(--text2);line-height:1.4;white-space:pre-line}
+.alert.sev-severe h4,.alert.sev-extreme h4{color:var(--aqi3)}
+.alert.sev-moderate h4{color:var(--aqi2)}
+.empty{font-size:14px;color:var(--text2)}
+.pre{font-size:12px;color:var(--text2);line-height:1.5;white-space:pre-wrap;font-family:inherit}
+nav{
+  position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(15,12,41,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.08);z-index:10
+}
+nav button{
+  flex:1;background:none;border:0;color:rgba(255,255,255,.4);font:inherit;font-size:10px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;transition:color var(--ease),transform .15s;cursor:pointer
+}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:#fff}
+nav button.active svg{filter:drop-shadow(0 0 6px rgba(138,180,255,.5))}
+nav button svg{transition:filter .3s ease}
+nav button:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.section{transition:opacity .25s ease,transform .25s ease}
+.section.sec-hide{opacity:0;transform:translateY(6px);pointer-events:none;max-height:0;overflow:hidden;margin:0;padding:0;transition:opacity .2s ease,transform .2s ease,max-height .2s ease}
+.section.sec-show{opacity:1;transform:none;max-height:9999px;transition:opacity .3s ease .05s,transform .3s ease .05s}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(15,12,41,.96);flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px 16px;overflow-y:auto;display:flex;opacity:0;transform:translateY(30px);pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+.overlay.open{opacity:1;transform:none;pointer-events:auto}
+.search-bar{display:flex;gap:8px;margin-bottom:12px}
+.search-bar input{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px 16px;color:#fff;font:16px inherit;outline:0}
+.search-bar input::placeholder{color:rgba(255,255,255,.4)}
+.search-bar input:focus{border-color:rgba(255,255,255,.3)}
+.search-bar button{background:none;border:0;color:rgba(255,255,255,.6);font-size:22px;padding:0 8px;cursor:pointer}
+.my-loc{display:flex;align-items:center;gap:10px;padding:14px 16px;background:rgba(255,255,255,.06);border-radius:12px;margin-bottom:8px;color:#7fb6ff;font-size:15px;border:0;width:100%;text-align:left;cursor:pointer}
+.my-loc:active{background:rgba(255,255,255,.12)}
+.sr{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+.sr:active{background:rgba(255,255,255,.06)}
+.sr .sn{font-size:16px;color:#fff}.sr .sd{font-size:12px;color:var(--text3);margin-top:2px}
+.loc{cursor:pointer}
+.loc::after{content:' ▾';font-size:12px;color:var(--text3)}
+.drive-form{display:flex;flex-direction:column;gap:10px}
+.drive-field{position:relative}
+.via-row{display:flex;gap:6px;align-items:center;margin-bottom:4px}
+.via-row input{flex:1}
+.via-rm{background:none;border:none;color:rgba(255,255,255,.4);font-size:18px;cursor:pointer;padding:4px 8px;line-height:1}
+.drive-form input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 14px;color:#fff;font:15px inherit;outline:0}
+.drive-form input::placeholder{color:rgba(255,255,255,.35)}
+.drive-form input:focus{border-color:rgba(255,255,255,.25)}
+.drive-dd{display:none;position:absolute;left:0;right:0;top:100%;z-index:5;background:rgba(30,27,60,.97);border:1px solid rgba(255,255,255,.15);border-radius:0 0 10px 10px;max-height:200px;overflow-y:auto}
+.drive-dd.open{display:block}
+.drive-dd-item{padding:12px 14px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06)}
+.drive-dd-item:last-child{border-bottom:0}
+.drive-dd-item:active{background:rgba(255,255,255,.08)}
+.drive-dd-item .ddn{font-size:15px;color:#fff}.drive-dd-item .dds{font-size:12px;color:var(--text3);margin-top:2px}
+.drive-btn{background:linear-gradient(135deg,#5B86E5,#36D1DC);border:0;border-radius:10px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer;margin-top:4px}
+.drive-btn:active{opacity:.8}
+.drive-btn:disabled{opacity:.4}
+.wp{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 16px 10px}
+.wp-head{display:flex;justify-content:space-between;align-items:center}
+.wp-loc{font-size:15px;font-weight:500}.wp-temp{font-size:20px}
+.wp-detail{font-size:13px;color:var(--text2);margin-top:6px}
+.wp-alert{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.25);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px;color:#f87171;cursor:pointer}
+.wp-alert-detail{display:none;margin-top:6px;font-size:12px;color:var(--text2);line-height:1.5;white-space:pre-line;border-top:1px solid rgba(248,113,113,.18);padding-top:6px}
+.wp-alert.open .wp-alert-detail{display:block}
+.wp-alert .chevron{float:right;transition:transform .2s;font-size:10px;opacity:.5}
+.wp-alert.open .chevron{transform:rotate(90deg)}
+#update-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;padding:10px 16px;font-size:13px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#update-banner .dismiss{position:absolute;right:10px;top:50%;transform:translateY(-50%);opacity:.7;font-size:18px}
+.wp-line{width:2px;height:16px;background:rgba(255,255,255,.12);margin:0 auto}
+.drive-loading{text-align:center;padding:24px;color:var(--text2)}
+</style>
+</head>
+<body>
+<div id="update-banner" onclick="if(window._updateUrl)Android.openUrl(window._updateUrl)">🔄 <span id="update-text">Update available</span><span class="dismiss" onclick="event.stopPropagation();this.parentNode.style.display='none'">✕</span></div>
+<div id="search-overlay" class="overlay">
+  <div class="search-bar"><input type="text" id="search-input" placeholder="Search city or zip..." autocomplete="off"><button id="search-close">✕</button></div>
+  <button class="my-loc" id="my-loc-btn">📍 Use my location</button>
+  <div id="search-results"></div>
+</div>
+<div id="app">
+  <header class="hero">
+    <div class="loc val loading" id="loc" onclick="openSearch()">Loading location</div>
+    <div class="temp val loading" id="temp">--°</div>
+    <div class="cond val loading" id="cond">Fetching conditions</div>
+    <div class="hl val loading" id="hl">H:--° L:--°</div>
+    <div class="obs" id="obs"></div>
+  </header>
+
+  <section id="sec-home" class="section sec-show">
+    <div class="card" id="c-hours"><div class="ch">🕒 <span>Hourly forecast</span></div><div class="hours" id="hours"></div></div>
+  </section>
+  <section id="sec-forecast" class="section sec-show">
+    <div class="card" id="c-days"><div class="ch">📅 <span>7-day forecast</span></div><div id="days"></div></div>
+  </section>
+  <section id="sec-details" class="section sec-show">
+    <div class="card"><div class="ch">🌡️ <span>Details</span></div>
+      <div class="grid">
+        <div class="cell"><div class="l">Feels like</div><div class="v val loading" id="d-feels">--</div></div>
+        <div class="cell"><div class="l">Humidity</div><div class="v val loading" id="d-hum">--</div></div>
+        <div class="cell"><div class="l">Wind</div><div class="v val loading" id="d-wind">--</div></div>
+        <div class="cell"><div class="l">Pressure</div><div class="v val loading" id="d-pres">--</div></div>
+        <div class="cell"><div class="l">Visibility</div><div class="v val loading" id="d-vis">--</div></div>
+        <div class="cell"><div class="l">Dew point</div><div class="v val loading" id="d-dew">--</div></div>
+      </div>
+    </div>
+  </section>
+  <section id="sec-alerts" class="section sec-hide">
+    <div class="card"><div class="ch">⚠️ <span id="alerts-title">Alerts</span></div><div id="alerts"></div></div>
+  </section>
+  <section id="sec-aqi" class="section sec-show">
+    <div class="card"><div class="ch">🍃 <span>Air quality</span></div>
+      <div class="aqi-top"><div class="aqi-n val loading" id="aqi-n">--</div><div class="aqi-c" id="aqi-c">Loading</div></div>
+      <div class="aqi-bar"><b id="aqi-dot"></b></div>
+      <div class="aqi-sub" id="aqi-sub"></div>
+    </div>
+  </section>
+  <section id="sec-astro" class="section sec-show">
+    <div class="card"><div class="ch">🌅 <span>Sun &amp; moon</span></div>
+      <div class="sunrow"><span><small>Sunrise</small><b id="a-rise">--</b></span><span><small>Sunset</small><b id="a-set">--</b></span></div>
+      <div class="arc">
+        <svg viewBox="0 0 300 130" aria-hidden="true">
+          <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
+          <line x1="10" y1="115" x2="290" y2="115" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
+          <path id="arc-bg" d="M20 115 A130 105 0 0 1 280 115" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>
+          <path id="arc-fg" d="M20 115 A130 105 0 0 1 280 115" fill="none" stroke="url(#sg)" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+          <circle id="sun-glow" r="10" fill="#fde047" opacity=".5" filter="url(#glow)" cx="20" cy="115"/>
+          <circle id="sun" r="6" fill="#fde047" cx="20" cy="115"/>
+        </svg>
+      </div>
+      <div class="astro-foot">
+        <div class="m"><span id="moon-e">🌙</span><span id="moon-n">--</span></div>
+        <div style="text-align:right"><span style="color:var(--text3);font-size:11px;display:block">Daylight</span><span id="a-day">--</span></div>
+      </div>
+    </div>
+  </section>
+  <section id="sec-drive" class="section sec-hide">
+    <div class="card"><div class="ch">🚗 <span>Drive weather</span></div>
+      <div class="drive-form">
+        <div class="drive-field"><input id="drive-from" placeholder="From (defaults to current location)" autocomplete="off"><div class="drive-dd" id="dd-from"></div></div>
+        <div id="drive-via-list"></div>
+        <div class="drive-field"><input id="drive-to" placeholder="To" autocomplete="off"><div class="drive-dd" id="dd-to"></div></div>
+        <div style="display:flex;gap:8px">
+          <button class="drive-btn" id="drive-go" style="flex:1">Get route weather</button>
+          <button class="drive-btn" id="drive-add-stop" style="flex:0 0 auto;background:rgba(255,255,255,.1);font-size:13px;padding:12px 14px" title="Add a stop to force the route through a town">+ Stop</button>
+          <button class="drive-btn" id="drive-paste" style="flex:0 0 auto;background:rgba(255,255,255,.1);font-size:13px;padding:12px 14px" title="Paste a Google Maps directions link">📋 Paste</button>
+        </div>
+      </div>
+    </div>
+    <div id="drive-route-info" style="display:none"></div>
+    <div id="drive-results"></div>
+  </section>
+  <section id="sec-extra" class="section"></section>
+</div>
+
+<nav id="nav">
+  <button data-cmd="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+  <button data-cmd="alerts"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></svg>Alerts</button>
+  <button data-cmd="drive"><svg viewBox="0 0 24 24"><path d="M19 17h2a2 2 0 002-2v-2a4 4 0 00-4-4h-1l-2.4-3.6A2 2 0 0013.9 4H10a2 2 0 00-1.7.9L6 8H5a4 4 0 00-4 4v2a2 2 0 002 2h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Drive</button>
+  <button data-cmd="map"><svg viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4"/><path d="M8 2v16M16 6v16"/></svg>Map</button>
+</nav>
+
+<script>
+var EMOJI={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌦️',56:'🧊',57:'🧊',61:'🌧️',63:'🌧️',65:'🌧️',66:'🧊',67:'🧊',71:'🌨️',73:'🌨️',75:'🌨️',77:'🌨️',80:'🌧️',81:'🌧️',82:'🌧️',85:'🌨️',86:'🌨️',95:'⛈️',96:'⛈️🧊',99:'⛈️🧊'};
+var TEXT={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Violent showers',85:'Snow showers',86:'Snow showers',95:'Thunderstorm',96:'Thunderstorm, hail',99:'Thunderstorm, hail'};
+var DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+var $=function(id){return document.getElementById(id)};
+function emoji(c){return EMOJI[c]||'🌡️'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function showUpdateBanner(notes,url){window._updateUrl=url;$('update-text').textContent=notes;$('update-banner').style.display='block'}
+function num(v,d){return(v==null||isNaN(v))?'--':Number(v).toFixed(d||0)}
+function deg(v){return v==null?'--°':Math.round(v)+'°'}
+function compass(d){return d==null?'':DIRS[Math.round(d/22.5)%16]}
+function setVal(id,html){var e=$(id);if(!e)return;e.innerHTML=html;e.classList.remove('loading')}
+function parseT(s){var m=/(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(s||'');return m?{y:+m[1],mo:+m[2],d:+m[3],h:+m[4],mi:+m[5],date:new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5])}:null}
+function fmtHour(s){var t=parseT(s);if(!t)return'';var h=t.h%12||12;return h+' '+(t.h<12?'AM':'PM')}
+function fmtClock(s){var t=parseT(s);if(!t)return'--';var h=t.h%12||12;return h+':'+(t.mi<10?'0':'')+t.mi+' '+(t.h<12?'AM':'PM')}
+function dayName(s,i){if(i===0)return'Today';var m=/(\d{4})-(\d\d)-(\d\d)/.exec(s||'');if(!m)return'';return['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(+m[1],m[2]-1,+m[3]).getDay()]}
+
+function aqiLevel(a){
+  if(a==null)return{c:'var(--text)',t:'--'};
+  if(a<=50)return{c:'var(--aqi0)',t:'Good'};
+  if(a<=100)return{c:'var(--aqi1)',t:'Moderate'};
+  if(a<=150)return{c:'var(--aqi2)',t:'Unhealthy for sensitive groups'};
+  if(a<=200)return{c:'var(--aqi3)',t:'Unhealthy'};
+  if(a<=300)return{c:'var(--aqi4)',t:'Very unhealthy'};
+  return{c:'var(--aqi5)',t:'Hazardous'};
+}
+
+function renderHero(d){
+  var l=d.location||{},c=d.current||{},o=d.observation||{},days=d.days||[];
+  setVal('loc',esc(l.name||'Unknown location'));
+  setVal('temp',deg(c.temp));
+  setVal('cond',emoji(c.code)+' '+esc(o.text||TEXT[c.code]||''));
+  if(days[0])setVal('hl','H:'+deg(days[0].high)+' L:'+deg(days[0].low));
+  $('obs').textContent=o.station?('Observed at '+o.station+(o.temp_f!=null?' · '+Math.round(o.temp_f)+'°F':'')):'';
+}
+function renderHours(hours){
+  var h=(hours||[]).slice(0,12),out='';
+  h.forEach(function(x,i){
+    out+='<div class="hour"><span class="t">'+(i===0?'Now':fmtHour(x.time))+'</span><span class="e">'+emoji(x.code)+'</span><span class="d">'+deg(x.temp)+'</span><span class="p">'+(x.precip_prob>=20?x.precip_prob+'%':'')+'</span></div>';
+  });
+  $('hours').innerHTML=out||'<div class="empty">No hourly data</div>';
+}
+function renderDays(days){
+  days=(days||[]).slice(0,7);
+  if(!days.length){$('days').innerHTML='<div class="empty">No forecast data</div>';return}
+  var mn=Math.min.apply(null,days.map(function(d){return d.low})),mx=Math.max.apply(null,days.map(function(d){return d.high})),span=Math.max(mx-mn,1),out='';
+  days.forEach(function(d,i){
+    out+='<div class="day"><span class="n">'+dayName(d.date,i)+'</span><span class="e">'+emoji(d.code)+'</span><span class="lo">'+deg(d.low)+'</span><div class="bar"><i data-l="'+((d.low-mn)/span*100)+'" data-w="'+Math.max((d.high-d.low)/span*100,8)+'" style="left:0;width:0"></i></div><span class="hi">'+deg(d.high)+'</span></div>';
+  });
+  $('days').innerHTML=out;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    [].forEach.call($('days').querySelectorAll('.bar i'),function(b){
+      var l=+b.dataset.l,w=+b.dataset.w;if(l+w>100)l=100-w;b.style.left=l+'%';b.style.width=w+'%'});
+  })});
+}
+function renderDetails(c,d0){
+  c=c||{};
+  setVal('d-feels',deg(c.feels));
+  setVal('d-hum',num(c.humidity)+'<small>%</small>');
+  setVal('d-wind',num(c.wind)+' <small>mph '+compass(c.wind_dir)+(c.gusts?' · gusts '+Math.round(c.gusts):'')+'</small>');
+  setVal('d-pres',num(c.pressure_hpa!=null?c.pressure_hpa*0.02953:null,2)+' <small>inHg</small>');
+  var vis=c.visibility_mi||c.visibility;setVal('d-vis',num(vis,vis<10?1:0)+' <small>mi</small>');
+  setVal('d-dew',deg(c.dew_point||c.dew));
+}
+function renderAqi(a){
+  if(!a)return;
+  var lv=aqiLevel(a.us_aqi),n=$('aqi-n');
+  n.textContent=a.us_aqi==null?'--':Math.round(a.us_aqi);n.style.color=lv.c;n.classList.remove('loading');
+  $('aqi-c').textContent=lv.t;
+  $('aqi-dot').style.left=Math.min(Math.max((a.us_aqi||0)/300*100,0),100)+'%';
+  var s=[['PM2.5',a.pm2_5,'µg/m³'],['PM10',a.pm10,'µg/m³'],['Ozone',a.ozone,'µg/m³'],['NO₂',a.no2,'µg/m³']];
+  $('aqi-sub').innerHTML=s.filter(function(x){return x[1]!=null}).map(function(x){return'<span>'+x[0]+' <b style="color:#fff;font-weight:500">'+num(x[1],1)+'</b> '+x[2]+'</span>'}).join('');
+}
+function moonPhase(date){
+  var syn=29.530588853,ref=Date.UTC(2000,0,6,18,14),p=(((date.getTime()-ref)/86400000)%syn+syn)%syn/syn;
+  var names=[['🌑','New moon'],['🌒','Waxing crescent'],['🌓','First quarter'],['🌔','Waxing gibbous'],['🌕','Full moon'],['🌖','Waning gibbous'],['🌗','Last quarter'],['🌘','Waning crescent']];
+  var i=Math.floor(p*8+.5)%8;return{e:names[i][0],n:names[i][1],p:p}
+}
+function renderAstro(d){
+  var day=(d.days||[])[0];if(!day)return;
+  var rise=parseT(day.sunrise),set=parseT(day.sunset);if(!rise||!set)return;
+  $('a-rise').textContent=fmtClock(day.sunrise);$('a-set').textContent=fmtClock(day.sunset);
+  var mins=Math.round((set.date-rise.date)/60000);
+  $('a-day').textContent=Math.floor(mins/60)+' h '+(mins%60)+' min';
+  var now=new Date(),f=(now-rise.date)/(set.date-rise.date);f=Math.min(Math.max(f,0),1);
+  var fg=$('arc-fg');fg.style.transition='stroke-dasharray .8s ease';fg.setAttribute('stroke-dasharray',(f*100)+' 100');
+  var a=Math.PI*(1-f),cx=150+130*Math.cos(a),cy=115-105*Math.sin(a);
+  ['sun','sun-glow'].forEach(function(id){$(id).setAttribute('cx',cx);$(id).setAttribute('cy',cy)});
+  var night=(now<rise.date||now>set.date);$('sun').setAttribute('fill',night?'#94a3b8':'#fde047');$('sun-glow').setAttribute('opacity',night?0:.5);
+  var m=moonPhase(now);$('moon-e').textContent=m.e;$('moon-n').textContent=m.n+' · '+Math.round((1-Math.cos(2*Math.PI*m.p))/2*100)+'%';
+}
+var allSecs=['home','forecast','details','alerts','aqi','astro','drive','extra'];
+var modes={
+  home:['home','forecast','details','aqi','astro'],
+  alerts:['alerts'],
+  drive:['drive']
+};
+function showMode(cmd){
+  var vis=modes[cmd]||modes.home;
+  allSecs.forEach(function(s){
+    var e=$('sec-'+s);if(!e)return;
+    var show=vis.indexOf(s)>=0||(s==='extra'&&cmd==='extra');
+    e.classList.toggle('sec-hide',!show);
+    e.classList.toggle('sec-show',show);
+    e.hidden=false;
+  });
+  [].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('active',b.dataset.cmd===cmd)});
+}
+var lastData=null,mode='home',searchTimer=null;
+function fullMode(){
+  allSecs.forEach(function(s){
+    var e=$('sec-'+s);if(!e)return;
+    var hide=(s==='alerts'||s==='extra'||s==='drive');
+    e.classList.toggle('sec-hide',hide);
+    e.classList.toggle('sec-show',!hide);
+    e.hidden=false;
+  });
+}
+function openSearch(){
+  $('search-overlay').classList.add('open');
+  $('search-input').value='';
+  $('search-results').innerHTML='';
+  setTimeout(function(){$('search-input').focus()},100);
+}
+function closeSearch(){$('search-overlay').classList.remove('open')}
+function updateSearch(d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+  var r=d.results||[];
+  $('search-results').innerHTML=r.length?r.map(function(x){
+    return'<div class="sr" onclick="pickLocation('+esc(JSON.stringify(x))+')"><div class="sn">'+esc(x.name)+'</div><div class="sd">'+num(x.lat,4)+', '+num(x.lon,4)+'</div></div>';
+  }).join(''):'<div class="empty" style="padding:16px">No results found</div>';
+}
+function pickLocation(loc){
+  if(typeof loc==='string'){try{loc=JSON.parse(loc)}catch(e){return}}
+  closeSearch();
+  setVal('loc','Loading...');
+  document.body.classList.remove('ready');
+  if(window.Android&&Android.setLocation)Android.setLocation(loc.name,loc.lat,loc.lon);
+}
+function renderDrive(d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){$('drive-results').innerHTML='<div class="empty" style="padding:16px">Could not load route</div>';$('drive-go').disabled=false;$('drive-go').textContent='Get route weather';return}}
+  if(d.error){$('drive-results').innerHTML='<div class="empty" style="padding:16px">'+esc(d.error)+'</div>';$('drive-go').disabled=false;$('drive-go').textContent='Get route weather';return}
+  var ri=$('drive-route-info');
+  if(d.distance_mi&&d.duration){
+    var info='<div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:18px;font-weight:600">'+esc(d.duration)+'</span><span style="color:var(--text2);font-size:14px">'+num(d.distance_mi,1)+' mi</span></div>';
+    if(d.road)info+='<div style="color:var(--text3);font-size:12px;margin-top:4px">via '+esc(d.road)+'</div>';
+    info+='</div>';
+    ri.innerHTML=info;ri.style.display='block';
+  }else{ri.style.display='none'}
+  var wp=d.waypoints||[];
+  if(!wp.length){$('drive-results').innerHTML='<div class="empty" style="padding:16px">No route data</div>';$('drive-go').disabled=false;$('drive-go').textContent='Get route weather';return}
+  var out='';
+  wp.forEach(function(w,i){
+    if(i>0)out+='<div class="wp-line"></div>';
+    var c=w.current||{};
+    var alerts=w.alerts||[];
+    var wn=(w.location&&w.location.name)||w.name||('Waypoint '+(i+1));
+    var eta=w.eta||'';
+    var etaHtml=eta?'<span style="color:var(--text3);font-size:12px;margin-left:6px">'+esc(eta)+'</span>':'';
+    out+='<div class="wp"><div class="wp-head"><span class="wp-loc">'+(i===0?'📍 ':i===wp.length-1?'🏁 ':'📌 ')+esc(wn)+etaHtml+'</span><span class="wp-temp">'+emoji(c.code)+' '+deg(c.temp)+'</span></div>';
+    out+='<div class="wp-detail">Feels '+deg(c.feels)+' · Wind '+num(c.wind)+' mph '+compass(c.wind_dir)+' · Humidity '+num(c.humidity)+'%</div>';
+    alerts.forEach(function(a){
+      var p=a.properties||a;
+      var sev=p.severity||'';
+      var desc=p.description||'';
+      var hl=p.headline||'';
+      var eff=p.effective||'';
+      var exp=p.expires||'';
+      var detail='';
+      if(hl)detail+=hl+'\n\n';
+      if(desc)detail+=desc;
+      if(eff||exp){detail+='\n\n';if(eff)detail+='Effective: '+eff+'\n';if(exp)detail+='Expires: '+exp}
+      out+='<div class="wp-alert" onclick="this.classList.toggle(\'open\')"><span class="chevron">▶</span>⚠️ '+esc(p.event||'Alert');
+      if(sev)out+=' <span style="opacity:.6;font-size:11px">('+esc(sev)+')</span>';
+      if(detail)out+='<div class="wp-alert-detail">'+esc(detail.trim())+'</div>';
+      out+='</div>';
+    });
+    out+='</div>';
+  });
+  $('drive-results').innerHTML=out;
+  $('drive-go').disabled=false;$('drive-go').textContent='Get route weather';
+}
+function updateWeather(d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+  if(!d)return;
+  lastData=d;window.weatherData=d;
+  renderHero(d);renderHours(d.hours);renderDays(d.days);renderDetails(d.current);renderAqi(d.aqi);renderAstro(d);
+  if(mode==='home')fullMode();else showMode(mode);
+  document.body.classList.add('ready');
+}
+function updateSection(d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+  if(!d)return;
+  if(d.error){if(mode==='drive'){renderDrive(d)}return}
+  var t=d.type||'';
+  if(t==='home'||d.current){updateWeather(d);return}
+  if(t==='alerts'){
+    var list=d.alerts||d.features||[];
+    $('alerts').innerHTML=list.length?list.map(function(a){
+      var p=a.properties||a;
+      return'<div class="alert sev-'+esc(String(p.severity||'').toLowerCase())+'"><h4>'+esc(p.event||p.headline||'Alert')+'</h4><p>'+esc(p.headline||'')+(p.description?'\n'+esc(String(p.description).slice(0,600)):'')+'</p></div>';
+    }).join(''):'<div class="empty">No active alerts for this location.</div>';
+    if(mode==='alerts')showMode('alerts');
+  }else if(t==='aqi'){
+    if(d.aqi)renderAqi(d.aqi);else renderAqi(d);
+    if(mode==='aqi')showMode('aqi');
+  }else if(t==='astro'){
+    if(d.days)renderAstro(d);
+    if(mode==='astro')showMode('astro');
+  }else if(t==='search'){
+    updateSearch(d);
+  }else if(t==='drive'){
+    renderDrive(d);
+  }else if(t==='forecast'){
+    if(d.days){renderDays(d.days);mode='home';fullMode()}
+  }else{
+    var txt=d.text||d.summary||JSON.stringify(d,null,2);
+    $('sec-extra').innerHTML='<div class="card"><div class="ch"><span>'+esc(t||'Info').toUpperCase()+'</span></div><pre class="pre">'+esc(txt)+'</pre></div>';
+    mode='extra';showMode('extra');
+  }
+  document.body.classList.add('ready');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('nav').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var cmd=b.dataset.cmd;
+  [].forEach.call(document.querySelectorAll('nav button'),function(x){x.classList.toggle('active',x===b)});
+  mode=cmd;
+  if(cmd==='home'){fullMode();if(lastData)window.scrollTo({top:0,behavior:'smooth'});return}
+  if(cmd==='drive'){showMode('drive');return}
+  showMode(cmd);
+  if(window.Android&&Android.loadSection)Android.loadSection(cmd);
+});
+$('search-close').onclick=closeSearch;
+$('my-loc-btn').onclick=function(){
+  closeSearch();setVal('loc','Locating...');document.body.classList.remove('ready');
+  if(window.Android&&Android.useMyLocation)Android.useMyLocation();
+};
+$('search-input').addEventListener('input',function(){
+  var q=this.value.trim();clearTimeout(searchTimer);
+  if(q.length<2){$('search-results').innerHTML='';return}
+  searchTimer=setTimeout(function(){
+    if(window.Android&&Android.searchLocation)Android.searchLocation(q);
+  },350);
+});
+var driveTimers={from:0,to:0};
+var driveCoords={from:null,to:null};
+function setupDriveInput(id,field){
+  var inp=$(id),dd=$('dd-'+field);
+  inp.addEventListener('input',function(){
+    driveCoords[field]=null;
+    var q=this.value.trim();clearTimeout(driveTimers[field]);
+    if(q.length<2){dd.classList.remove('open');dd.innerHTML='';return}
+    driveTimers[field]=setTimeout(function(){
+      if(window.Android&&Android.searchDriveInput)Android.searchDriveInput(q,field);
+    },350);
+  });
+  inp.addEventListener('blur',function(){setTimeout(function(){dd.classList.remove('open')},200)});
+  inp.addEventListener('focus',function(){if(dd.innerHTML)dd.classList.add('open')});
+}
+setupDriveInput('drive-from','from');
+setupDriveInput('drive-to','to');
+function updateDriveDropdown(field,d){
+  if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
+  var dd=$('dd-'+field);
+  var r=d.results||[];
+  if(!r.length){dd.classList.remove('open');dd.innerHTML='';return}
+  dd.innerHTML=r.map(function(x,i){
+    return'<div class="drive-dd-item" data-idx="'+i+'"><div class="ddn">'+esc(x.name)+'</div><div class="dds">'+num(x.lat,4)+', '+num(x.lon,4)+'</div></div>';
+  }).join('');
+  dd.classList.add('open');
+  [].forEach.call(dd.querySelectorAll('.drive-dd-item'),function(el,i){
+    el.addEventListener('mousedown',function(e){e.preventDefault()});
+    el.addEventListener('click',function(){
+      var loc=r[i];
+      var inp=$(field==='from'?'drive-from':'drive-to');
+      inp.value=loc.name;
+      driveCoords[field]={lat:loc.lat,lon:loc.lon,name:loc.name};
+      dd.classList.remove('open');
+    });
+  });
+}
+var driveVia=[];
+$('drive-add-stop').onclick=function(){
+  var list=$('drive-via-list');
+  var row=document.createElement('div');row.className='via-row';
+  var inp=document.createElement('input');inp.placeholder='Stop (city or town)';inp.autocomplete='off';
+  var rm=document.createElement('button');rm.className='via-rm';rm.textContent='✕';
+  rm.onclick=function(){row.remove()};
+  row.appendChild(inp);row.appendChild(rm);list.appendChild(inp.parentNode||row);
+  list.appendChild(row);
+  inp.focus();
+};
+$('drive-go').onclick=function(){
+  var fc=driveCoords.from,tc=driveCoords.to;
+  var f=fc?(fc.lat+','+fc.lon):$('drive-from').value.trim();
+  var t=tc?(tc.lat+','+tc.lon):$('drive-to').value.trim();
+  if(!t){$('drive-to').focus();return}
+  var viaInputs=$('drive-via-list').querySelectorAll('input');
+  var allVia=[];
+  for(var i=0;i<viaInputs.length;i++){var v=viaInputs[i].value.trim();if(v)allVia.push(v)}
+  if(!allVia.length)allVia=driveVia;
+  this.disabled=true;this.textContent='Loading...';
+  $('drive-results').innerHTML='<div class="drive-loading">Getting route weather...</div>';
+  $('drive-route-info').style.display='none';
+  if(window.Android&&Android.loadDriveVia){
+    Android.loadDriveVia(f||'',t,allVia.join('|'));
+  }else if(window.Android&&Android.loadDrive){
+    Android.loadDrive(f||'',t);
+  }
+  driveVia=[];
+};
+$('drive-paste').onclick=function(){
+  if(navigator.clipboard&&navigator.clipboard.readText){
+    navigator.clipboard.readText().then(parseGoogleMapsLink).catch(function(){
+      if(window.Android&&Android.getClipboard){parseGoogleMapsLink(Android.getClipboard())}
+    });
+  }else if(window.Android&&Android.getClipboard){
+    parseGoogleMapsLink(Android.getClipboard());
+  }
+};
+function parseGoogleMapsLink(text){
+  if(!text){return}
+  text=text.trim();
+  if(/goo\.gl|maps\.app/i.test(text) && window.Android && Android.resolveShortUrl){
+    text=Android.resolveShortUrl(text);
+  }
+  var parsed=false;
+  var dirMatch=text.match(/google\.\w+\/maps\/dir\/(.+?)(?:\?|$)/);
+  if(dirMatch){
+    var pathAndData=dirMatch[1];
+    var dataPart='';var pathPart=pathAndData;
+    var di=pathAndData.indexOf('/data=');
+    if(di>=0){dataPart=pathAndData.substring(di+6);pathPart=pathAndData.substring(0,di)}
+    var segs=pathPart.split('/').map(function(s){return decodeURIComponent(s).replace(/\+/g,' ')}).filter(function(s){return s.length>0});
+    var coords=[];var re3d=/!3d([\d.-]+)!4d([\d.-]+)/g;var cm;
+    while((cm=re3d.exec(dataPart))!==null){coords.push(cm[1]+','+cm[2])}
+    var dragPts=[];var re1d=/!1m2!1d([\d.-]+)!2d([\d.-]+)/g;var dm;
+    while((dm=re1d.exec(dataPart))!==null){dragPts.push(dm[2]+','+dm[1])}
+    if(segs.length>=2){
+      var resolve=function(seg,idx){
+        var isCoord=/^[\d.-]+,[\d.-]+$/.test(seg);
+        if(isCoord) return seg;
+        if(coords.length>0 && idx>0){var ci=idx-1; if(ci<coords.length) return coords[ci]}
+        return seg;
+      };
+      $('drive-from').value=resolve(segs[0],0);
+      $('drive-to').value=resolve(segs[segs.length-1],segs.length-1);
+      driveVia=[];
+      $('drive-via-list').innerHTML='';
+      if(segs.length===2 && dragPts.length>0){
+        for(var d=0;d<dragPts.length;d++){segs.splice(1+d,0,dragPts[d])}
+      }
+      for(var i=1;i<segs.length-1;i++){
+        var val=resolve(segs[i],i);
+        driveVia.push(val);
+        var row=document.createElement('div');row.className='via-row';
+        var inp=document.createElement('input');inp.placeholder='Stop';inp.value=val;inp.autocomplete='off';
+        var rm=document.createElement('button');rm.className='via-rm';rm.textContent='✕';
+        rm.onclick=function(){this.parentNode.remove()};
+        row.appendChild(inp);row.appendChild(rm);
+        $('drive-via-list').appendChild(row);
+      }
+      driveCoords.from=null;driveCoords.to=null;
+      parsed=true;
+    }
+  }
+  if(!parsed){
+    var m2=text.match(/google\.\w+\/maps\/.*[?&]saddr=([^&]+).*[?&]daddr=([^&]+)/);
+    if(m2){
+      $('drive-from').value=decodeURIComponent(m2[1]).replace(/\+/g,' ');
+      $('drive-to').value=decodeURIComponent(m2[2]).replace(/\+/g,' ');
+      driveVia=[];driveCoords.from=null;driveCoords.to=null;
+      parsed=true;
+    }
+  }
+  if(!parsed){
+    var m3=text.match(/@([\d.-]+),([\d.-]+).*\/([\d.-]+),([\d.-]+)/);
+    if(m3){
+      $('drive-from').value=m3[1]+','+m3[2];
+      $('drive-to').value=m3[3]+','+m3[4];
+      driveVia=[];driveCoords.from=null;driveCoords.to=null;
+      parsed=true;
+    }
+  }
+  if(!parsed){
+    $('drive-results').innerHTML='<div class="empty" style="padding:16px">Could not parse that link. Paste a Google Maps directions URL.</div>';
+    return;
+  }
+  if(driveVia.length===0){
+    $('drive-results').innerHTML='<div class="empty" style="padding:14px;font-size:13px;color:var(--text3)">Tip: add stops with "+ Stop" to follow a specific route (coast, scenic, etc.)</div>';
+  }
+  $('drive-go').click();
+}
+fullMode();
+$('sec-alerts').classList.add('sec-hide');$('sec-alerts').classList.remove('sec-show');
+renderDays([]);$('days').innerHTML='<div class="empty">Loading forecast</div>';
+$('hours').innerHTML='<div class="empty">Loading hourly data</div>';
+requestAnimationFrame(function(){document.body.classList.add('ready')});
+if(window.weatherData)updateWeather(window.weatherData);
+if(window.Android&&Android.onReady)Android.onReady();
+</script>
+</body>
+</html>
