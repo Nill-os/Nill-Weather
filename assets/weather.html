@@ -147,10 +147,26 @@ nav button:active{transform:scale(.92)}
 .wp-alert.open .wp-alert-detail{display:block}
 .wp-alert .chevron{float:right;transition:transform .2s;font-size:10px;opacity:.5}
 .wp-alert.open .chevron{transform:rotate(90deg)}
-#update-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;padding:10px 16px;font-size:13px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#update-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-size:14px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #update-banner .dismiss{position:absolute;right:10px;top:50%;transform:translateY(-50%);opacity:.7;font-size:18px}
 .wp-line{width:2px;height:16px;background:rgba(255,255,255,.12);margin:0 auto}
 .drive-loading{text-align:center;padding:24px;color:var(--text2)}
+.settings-group{margin-bottom:16px}
+.settings-group-title{font-size:11px;text-transform:uppercase;color:var(--text3);letter-spacing:1px;margin-bottom:8px;padding:0 2px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.setting-row:last-child{border-bottom:0}
+.setting-label{font-size:15px}
+.setting-desc{font-size:12px;color:var(--text3);margin-top:2px}
+.toggle{position:relative;width:48px;height:28px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle .slider{position:absolute;inset:0;background:rgba(255,255,255,.15);border-radius:14px;cursor:pointer;transition:background .2s}
+.toggle input:checked+.slider{background:#5B86E5}
+.toggle .slider::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle input:checked+.slider::after{transform:translateX(20px)}
+.seg-group{display:flex;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden}
+.seg-btn{flex:1;padding:10px 0;text-align:center;font-size:14px;color:var(--text2);border:0;background:none;cursor:pointer;transition:all .2s}
+.seg-btn.active{background:rgba(91,134,229,.4);color:#fff;font-weight:600}
+.setting-version{text-align:center;color:var(--text3);font-size:12px;padding:16px 0 8px}
 </style>
 </head>
 <body>
@@ -234,13 +250,52 @@ nav button:active{transform:scale(.92)}
     <div id="drive-results"></div>
   </section>
   <section id="sec-extra" class="section"></section>
+  <section id="sec-settings" class="section sec-hide">
+    <div class="card">
+      <div class="ch">⚙️ <span>Units</span></div>
+      <div class="settings-group">
+        <div class="seg-group" id="unit-toggle">
+          <button class="seg-btn active" data-unit="imperial">°F · mph</button>
+          <button class="seg-btn" data-unit="metric">°C · km/h</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">🕒 <span>Time format</span></div>
+      <div class="settings-group">
+        <div class="seg-group" id="time-toggle">
+          <button class="seg-btn active" data-time="12h">12-hour</button>
+          <button class="seg-btn" data-time="24h">24-hour</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">📍 <span>Location</span></div>
+      <div class="settings-group">
+        <div class="setting-row">
+          <div><div class="setting-label" id="settings-loc">--</div><div class="setting-desc">Tap to change</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">📡 <span>Data sources</span></div>
+      <div class="settings-group">
+        <div class="setting-row"><div><div class="setting-label">Weather data</div><div class="setting-desc">Open-Meteo + NWS</div></div></div>
+        <div class="setting-row"><div><div class="setting-label">Radar</div><div class="setting-desc">RainViewer</div></div></div>
+        <div class="setting-row"><div><div class="setting-label">Routing</div><div class="setting-desc">OSRM</div></div></div>
+        <div class="setting-row"><div><div class="setting-label">Air quality</div><div class="setting-desc">Open-Meteo AQI</div></div></div>
+      </div>
+    </div>
+    <div class="setting-version" id="app-version">Nill-Weather v1.1.0</div>
+  </section>
 </div>
 
 <nav id="nav">
   <button data-cmd="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
   <button data-cmd="alerts"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.5"/></svg>Alerts</button>
-  <button data-cmd="drive"><svg viewBox="0 0 24 24"><path d="M19 17h2a2 2 0 002-2v-2a4 4 0 00-4-4h-1l-2.4-3.6A2 2 0 0013.9 4H10a2 2 0 00-1.7.9L6 8H5a4 4 0 00-4 4v2a2 2 0 002 2h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Drive</button>
   <button data-cmd="map"><svg viewBox="0 0 24 24"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4"/><path d="M8 2v16M16 6v16"/></svg>Map</button>
+  <button data-cmd="drive"><svg viewBox="0 0 24 24"><path d="M19 17h2a2 2 0 002-2v-2a4 4 0 00-4-4h-1l-2.4-3.6A2 2 0 0013.9 4H10a2 2 0 00-1.7.9L6 8H5a4 4 0 00-4 4v2a2 2 0 002 2h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Drive</button>
+  <button data-cmd="settings"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</button>
 </nav>
 
 <script>
@@ -248,16 +303,32 @@ var EMOJI={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',5
 var TEXT={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Rime fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Violent showers',85:'Snow showers',86:'Snow showers',95:'Thunderstorm',96:'Thunderstorm, hail',99:'Thunderstorm, hail'};
 var DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 var $=function(id){return document.getElementById(id)};
+var SETTINGS={units:'imperial',time:'12h'};
+try{var saved=JSON.parse(localStorage.getItem('nw-settings'));if(saved){if(saved.units)SETTINGS.units=saved.units;if(saved.time)SETTINGS.time=saved.time}}catch(e){}
+function saveSettings(){try{localStorage.setItem('nw-settings',JSON.stringify(SETTINGS))}catch(e){}}
+function isMetric(){return SETTINGS.units==='metric'}
+function convTemp(f){return isMetric()?Math.round((f-32)*5/9):Math.round(f)}
+function tempUnit(){return isMetric()?'°C':'°F'}
+function convWind(mph){return isMetric()?Math.round(mph*1.60934):Math.round(mph)}
+function windUnit(){return isMetric()?'km/h':'mph'}
+function convVis(mi){return isMetric()?+(mi*1.60934).toFixed(1):mi}
+function visUnit(){return isMetric()?'km':'mi'}
+function convPres(hpa){return isMetric()?Math.round(hpa):+(hpa*0.02953).toFixed(2)}
+function presUnit(){return isMetric()?'hPa':'inHg'}
+function fmtT(h,mi){
+  if(SETTINGS.time==='24h')return (h<10?'0':'')+h+':'+(mi<10?'0':'')+mi;
+  var h12=h%12||12;return h12+':'+(mi<10?'0':'')+mi+' '+(h<12?'AM':'PM');
+}
 function emoji(c){return EMOJI[c]||'🌡️'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function showUpdateBanner(notes,url){window._updateUrl=url;$('update-text').textContent=notes;$('update-banner').style.display='block'}
 function num(v,d){return(v==null||isNaN(v))?'--':Number(v).toFixed(d||0)}
-function deg(v){return v==null?'--°':Math.round(v)+'°'}
+function deg(v){return v==null?'--°':convTemp(v)+'°'}
 function compass(d){return d==null?'':DIRS[Math.round(d/22.5)%16]}
 function setVal(id,html){var e=$(id);if(!e)return;e.innerHTML=html;e.classList.remove('loading')}
 function parseT(s){var m=/(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(s||'');return m?{y:+m[1],mo:+m[2],d:+m[3],h:+m[4],mi:+m[5],date:new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5])}:null}
-function fmtHour(s){var t=parseT(s);if(!t)return'';var h=t.h%12||12;return h+' '+(t.h<12?'AM':'PM')}
-function fmtClock(s){var t=parseT(s);if(!t)return'--';var h=t.h%12||12;return h+':'+(t.mi<10?'0':'')+t.mi+' '+(t.h<12?'AM':'PM')}
+function fmtHour(s){var t=parseT(s);if(!t)return'';if(SETTINGS.time==='24h')return(t.h<10?'0':'')+t.h+':00';var h=t.h%12||12;return h+' '+(t.h<12?'AM':'PM')}
+function fmtClock(s){var t=parseT(s);if(!t)return'--';return fmtT(t.h,t.mi)}
 function dayName(s,i){if(i===0)return'Today';var m=/(\d{4})-(\d\d)-(\d\d)/.exec(s||'');if(!m)return'';return['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(+m[1],m[2]-1,+m[3]).getDay()]}
 
 function aqiLevel(a){
@@ -276,7 +347,7 @@ function renderHero(d){
   setVal('temp',deg(c.temp));
   setVal('cond',emoji(c.code)+' '+esc(o.text||TEXT[c.code]||''));
   if(days[0])setVal('hl','H:'+deg(days[0].high)+' L:'+deg(days[0].low));
-  $('obs').textContent=o.station?('Observed at '+o.station+(o.temp_f!=null?' · '+Math.round(o.temp_f)+'°F':'')):'';
+  $('obs').textContent=o.station?('Observed at '+o.station+(o.temp_f!=null?' · '+convTemp(o.temp_f)+'°'+tempUnit().charAt(1):'')):'';
 }
 function renderHours(hours){
   var h=(hours||[]).slice(0,12),out='';
@@ -302,9 +373,9 @@ function renderDetails(c,d0){
   c=c||{};
   setVal('d-feels',deg(c.feels));
   setVal('d-hum',num(c.humidity)+'<small>%</small>');
-  setVal('d-wind',num(c.wind)+' <small>mph '+compass(c.wind_dir)+(c.gusts?' · gusts '+Math.round(c.gusts):'')+'</small>');
-  setVal('d-pres',num(c.pressure_hpa!=null?c.pressure_hpa*0.02953:null,2)+' <small>inHg</small>');
-  var vis=c.visibility_mi||c.visibility;setVal('d-vis',num(vis,vis<10?1:0)+' <small>mi</small>');
+  setVal('d-wind',convWind(c.wind)+' <small>'+windUnit()+' '+compass(c.wind_dir)+(c.gusts?' · gusts '+convWind(c.gusts):'')+'</small>');
+  setVal('d-pres',(c.pressure_hpa!=null?convPres(c.pressure_hpa):'--')+' <small>'+presUnit()+'</small>');
+  var vis=c.visibility_mi||c.visibility;var cv=vis!=null?convVis(vis):null;setVal('d-vis',num(cv,cv!=null&&cv<10?1:0)+' <small>'+visUnit()+'</small>');
   setVal('d-dew',deg(c.dew_point||c.dew));
 }
 function renderAqi(a){
@@ -334,11 +405,12 @@ function renderAstro(d){
   var night=(now<rise.date||now>set.date);$('sun').setAttribute('fill',night?'#94a3b8':'#fde047');$('sun-glow').setAttribute('opacity',night?0:.5);
   var m=moonPhase(now);$('moon-e').textContent=m.e;$('moon-n').textContent=m.n+' · '+Math.round((1-Math.cos(2*Math.PI*m.p))/2*100)+'%';
 }
-var allSecs=['home','forecast','details','alerts','aqi','astro','drive','extra'];
+var allSecs=['home','forecast','details','alerts','aqi','astro','drive','settings','extra'];
 var modes={
   home:['home','forecast','details','aqi','astro'],
   alerts:['alerts'],
-  drive:['drive']
+  drive:['drive'],
+  settings:['settings']
 };
 function showMode(cmd){
   var vis=modes[cmd]||modes.home;
@@ -355,7 +427,7 @@ var lastData=null,mode='home',searchTimer=null;
 function fullMode(){
   allSecs.forEach(function(s){
     var e=$('sec-'+s);if(!e)return;
-    var hide=(s==='alerts'||s==='extra'||s==='drive');
+    var hide=(s==='alerts'||s==='extra'||s==='drive'||s==='settings');
     e.classList.toggle('sec-hide',hide);
     e.classList.toggle('sec-show',!hide);
     e.hidden=false;
@@ -387,7 +459,8 @@ function renderDrive(d){
   if(d.error){$('drive-results').innerHTML='<div class="empty" style="padding:16px">'+esc(d.error)+'</div>';$('drive-go').disabled=false;$('drive-go').textContent='Get route weather';return}
   var ri=$('drive-route-info');
   if(d.distance_mi&&d.duration){
-    var info='<div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:18px;font-weight:600">'+esc(d.duration)+'</span><span style="color:var(--text2);font-size:14px">'+num(d.distance_mi,1)+' mi</span></div>';
+    var dist=isMetric()?num(d.distance_mi*1.60934,1)+' km':num(d.distance_mi,1)+' mi';
+    var info='<div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:18px;font-weight:600">'+esc(d.duration)+'</span><span style="color:var(--text2);font-size:14px">'+dist+'</span></div>';
     if(d.road)info+='<div style="color:var(--text3);font-size:12px;margin-top:4px">via '+esc(d.road)+'</div>';
     info+='</div>';
     ri.innerHTML=info;ri.style.display='block';
@@ -403,7 +476,7 @@ function renderDrive(d){
     var eta=w.eta||'';
     var etaHtml=eta?'<span style="color:var(--text3);font-size:12px;margin-left:6px">'+esc(eta)+'</span>':'';
     out+='<div class="wp"><div class="wp-head"><span class="wp-loc">'+(i===0?'📍 ':i===wp.length-1?'🏁 ':'📌 ')+esc(wn)+etaHtml+'</span><span class="wp-temp">'+emoji(c.code)+' '+deg(c.temp)+'</span></div>';
-    out+='<div class="wp-detail">Feels '+deg(c.feels)+' · Wind '+num(c.wind)+' mph '+compass(c.wind_dir)+' · Humidity '+num(c.humidity)+'%</div>';
+    out+='<div class="wp-detail">Feels '+deg(c.feels)+' · Wind '+convWind(c.wind)+' '+windUnit()+' '+compass(c.wind_dir)+' · Humidity '+num(c.humidity)+'%</div>';
     alerts.forEach(function(a){
       var p=a.properties||a;
       var sev=p.severity||'';
@@ -429,7 +502,7 @@ function updateWeather(d){
   if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){return}}
   if(!d)return;
   lastData=d;window.weatherData=d;
-  renderHero(d);renderHours(d.hours);renderDays(d.days);renderDetails(d.current);renderAqi(d.aqi);renderAstro(d);
+  renderHero(d);renderHours(d.hours);renderDays(d.days);renderDetails(d.current);renderAqi(d.aqi);renderAstro(d);updateSettingsLoc();
   if(mode==='home')fullMode();else showMode(mode);
   document.body.classList.add('ready');
 }
@@ -470,9 +543,12 @@ document.getElementById('nav').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   var cmd=b.dataset.cmd;
   [].forEach.call(document.querySelectorAll('nav button'),function(x){x.classList.toggle('active',x===b)});
+  var wasMap=(mode==='map');
   mode=cmd;
+  if(cmd!=='map'&&wasMap&&window.Android&&Android.loadSection)Android.loadSection('home');
   if(cmd==='home'){fullMode();if(lastData)window.scrollTo({top:0,behavior:'smooth'});return}
   if(cmd==='drive'){showMode('drive');return}
+  if(cmd==='settings'){showMode('settings');return}
   showMode(cmd);
   if(window.Android&&Android.loadSection)Android.loadSection(cmd);
 });
@@ -637,8 +713,36 @@ function parseGoogleMapsLink(text){
   }
   $('drive-go').click();
 }
+function initSettings(){
+  var uBtns=$('unit-toggle').querySelectorAll('.seg-btn');
+  var tBtns=$('time-toggle').querySelectorAll('.seg-btn');
+  [].forEach.call(uBtns,function(b){
+    b.classList.toggle('active',b.dataset.unit===SETTINGS.units);
+    b.onclick=function(){
+      [].forEach.call(uBtns,function(x){x.classList.remove('active')});
+      b.classList.add('active');SETTINGS.units=b.dataset.unit;saveSettings();
+      if(lastData)updateWeather(lastData);
+    };
+  });
+  [].forEach.call(tBtns,function(b){
+    b.classList.toggle('active',b.dataset.time===SETTINGS.time);
+    b.onclick=function(){
+      [].forEach.call(tBtns,function(x){x.classList.remove('active')});
+      b.classList.add('active');SETTINGS.time=b.dataset.time;saveSettings();
+      if(lastData)updateWeather(lastData);
+    };
+  });
+  $('settings-loc').onclick=function(){openSearch()};
+  $('settings-loc').parentNode.parentNode.style.cursor='pointer';
+  $('settings-loc').parentNode.parentNode.onclick=function(){openSearch()};
+}
+function updateSettingsLoc(){
+  var e=$('settings-loc');if(e)e.textContent=$('loc').textContent||'--';
+}
+initSettings();
 fullMode();
 $('sec-alerts').classList.add('sec-hide');$('sec-alerts').classList.remove('sec-show');
+$('sec-settings').classList.add('sec-hide');$('sec-settings').classList.remove('sec-show');
 renderDays([]);$('days').innerHTML='<div class="empty">Loading forecast</div>';
 $('hours').innerHTML='<div class="empty">Loading hourly data</div>';
 requestAnimationFrame(function(){document.body.classList.add('ready')});
