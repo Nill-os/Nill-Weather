@@ -70,6 +70,7 @@ button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
 .leaflet-control-zoom{margin-top:calc(70px + env(safe-area-inset-top))!important}
 .aqi-marker{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.6);display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .fire-marker{width:12px;height:12px;border-radius:50%;background:#ff4500;border:1.5px solid #ffd700;box-shadow:0 0 6px rgba(255,69,0,.7)}
+.smoke-poly{fill-opacity:0.3;stroke-width:1.5}
 @media (prefers-reduced-motion:reduce){.me i{animation:none}.dot,#panel{transition:none}}
 </style>
 </head>
@@ -120,6 +121,7 @@ button:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
   <button class="lay" id="lAlerts" role="switch" aria-checked="false"><span>Weather Alerts</span><span class="sw"></span></button>
   <button class="lay" id="lAqi" role="switch" aria-checked="false"><span>Air Quality</span><span class="sw"></span></button>
   <button class="lay" id="lFire" role="switch" aria-checked="false"><span>Fire Detection</span><span class="sw"></span></button>
+  <button class="lay" id="lSmoke" role="switch" aria-checked="false"><span>Smoke Plumes</span><span class="sw"></span></button>
 </div>
 
 <script>
@@ -356,8 +358,8 @@ window.cleanup=function(){
   layers=[];satLayers=[];frames=[];sat=[];
 };
 
-var alertLayer=null,aqiLayer=null,fireLayer=null;
-var showAlerts=false,showAqi=false,showFire=false;
+var alertLayer=null,aqiLayer=null,fireLayer=null,smokeLayer=null;
+var showAlerts=false,showAqi=false,showFire=false,showSmoke=false;
 
 var ALERT_COLORS={Extreme:'#ff0000',Severe:'#ff8c00',Moderate:'#ffd700',Minor:'#1e90ff',Unknown:'#888'};
 var SEV_ORDER={Extreme:0,Severe:1,Moderate:2,Minor:3,Unknown:4};
@@ -430,6 +432,25 @@ function loadFire(){
   }).catch(function(){});
 }
 
+function loadSmoke(){
+  if(!map||smokeLayer)return;
+  var b=map.getBounds();
+  var bbox=b.getWest()+','+b.getSouth()+','+b.getEast()+','+b.getNorth();
+  fetch('https://services2.arcgis.com/C8EMgrsFcRFL6LrL/arcgis/rest/services/NOAA_Satellite_Smoke_Detection_(v1)/FeatureServer/0/query?where=1%3D1&outFields=Density,Start&f=geojson&geometry='+encodeURIComponent(bbox)+'&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&resultRecordCount=200')
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.features)return;
+    var SMOKE_COLORS={Light:'rgba(180,180,180,0.3)',Medium:'rgba(140,140,140,0.45)',Heavy:'rgba(100,100,100,0.6)'};
+    smokeLayer=L.geoJSON(j,{style:function(f){
+      var d=(f.properties&&f.properties.Density)||'Light';
+      return{color:'#999',weight:1.5,fillColor:SMOKE_COLORS[d]||'rgba(150,150,150,0.3)',fillOpacity:1};
+    },onEachFeature:function(f,l){
+      var p=f.properties||{};
+      l.bindPopup('<b>🌫️ Smoke — '+(p.Density||'Unknown')+' density</b><br><small>'+(p.Start||'')+'</small>');
+    }});
+    if(showSmoke)smokeLayer.addTo(map);
+  }).catch(function(){});
+}
+
 function otoggle(btn,key){
   var on=btn.getAttribute('aria-checked')!=='true';
   btn.setAttribute('aria-checked',on);
@@ -448,14 +469,21 @@ function otoggle(btn,key){
     if(on){if(!fireLayer)loadFire();else fireLayer.addTo(map)}
     else if(fireLayer&&map.hasLayer(fireLayer))map.removeLayer(fireLayer);
   }
+  if(key==='smoke'){
+    showSmoke=on;
+    if(on){if(!smokeLayer)loadSmoke();else smokeLayer.addTo(map)}
+    else if(smokeLayer&&map.hasLayer(smokeLayer))map.removeLayer(smokeLayer);
+  }
 }
 $('lAlerts').addEventListener('click',function(){otoggle(this,'alerts')});
 $('lAqi').addEventListener('click',function(){otoggle(this,'aqi')});
 $('lFire').addEventListener('click',function(){otoggle(this,'fire')});
+$('lSmoke').addEventListener('click',function(){otoggle(this,'smoke')});
 
 map&&map.on('moveend',function(){
   if(showAqi){if(aqiLayer){map.removeLayer(aqiLayer);aqiLayer=null}loadAqi()}
   if(showFire){if(fireLayer){map.removeLayer(fireLayer);fireLayer=null}loadFire()}
+  if(showSmoke){if(smokeLayer){map.removeLayer(smokeLayer);smokeLayer=null}loadSmoke()}
 });
 
 if(initMap())load();
