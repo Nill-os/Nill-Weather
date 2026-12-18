@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "url": "https://github.com/Nill-os/Nill-Weather/releases/latest/download/nill-weather.apk",
-  "notes": "New: home screen weather widget! Long-press home > Widgets > Nill-Weather"
+  "notes": "Settings tab, metric/imperial toggle, 12h/24h time, nav reorder"
 }
